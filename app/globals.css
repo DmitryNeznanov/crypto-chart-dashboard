@@ -1,4 +1,5 @@
 @import "tailwindcss";
+/*
 
 :root {
   --background: #ffffff;
@@ -23,4 +24,23 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+ */
+@theme {
+  --color-dev: #ff6868;
+  --color-background: #0b0f1a;
+  --color-foreground: #ffffff;
+}
+@theme inline {
+  --font-inter: var(--font-inter-sans);
+  --font-jetbrains: var(--font-jetbrains-mono);
+}
+body {
+  @apply text-foreground font-inter;
+}
+@layer components {
+  .frame {
+    @apply bg-background rounded-[24px] p-[16px];
+  }
 }
