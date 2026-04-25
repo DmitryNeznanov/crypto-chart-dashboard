@@ -4,8 +4,8 @@ import Settings from "./components/DashboardControls"
 import MACD from "./components/Indicators/MACD"
 import MFI from "./components/Indicators/MFI"
 import MainContent from "./components/MainContent/MainContent"
-import { calcMACD } from "./utils/calcMACD"
-import calcFakeMFI from "./utils/caclFakeMFIdata"
+import calcMACD from "./utils/calcMACD"
+import calcFakeMFI from "./utils/caclMFI"
 export default function Dashboard() {
   const initialData = [
     { time: "2018-10-19", value: 54.9 },
@@ -159,22 +159,21 @@ export default function Dashboard() {
     { time: "2019-05-24", value: 59.32 },
     { time: "2019-05-28", value: 59.57 },
   ]
-  const PriceData = initialData
-  const MACDData = calcMACD(initialData)
-  const MFIData = calcFakeMFI(initialData)
+  const PriceData: PriceItem[] = initialData
+  const MACDData: MACDItem[] = calcMACD(initialData)
+  const MFIData: MFIItem[] = calcFakeMFI(initialData)
   return (
     <div className="grid grid-cols-12 grid-rows-6 h-screen w-screen gap-[16px] p-[16px] bg-black">
-      <div className="col-span-10 row-span-3 min-h-0">
+      <div className="col-span-10 row-span-3">
         <MainContent PriceData={PriceData} />
       </div>
-      <div className="col-span-5 row-span-3 col-start-1 row-start-4 min-h-0 bg-background frame">
+      <div className="col-span-5 row-span-3 col-start-1 row-start-4 bg-background frame">
         <MACD MACDData={MACDData} />
-        <div></div>
       </div>
-      <div className="col-span-5 row-span-3 col-start-6 row-start-4 min-h-0 frame">
+      <div className="col-span-5 row-span-3 col-start-6 row-start-4 frame">
         <MFI MFIData={MFIData} />
       </div>
-      <div className="col-span-3 row-span-6 col-start-11 row-start-1 min-h-0 frame">
+      <div className="col-span-3 row-span-6 col-start-11 row-start-1 frame">
         <Settings />
       </div>
     </div>

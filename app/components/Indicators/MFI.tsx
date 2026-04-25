@@ -1,23 +1,25 @@
-import { AreaSeries, ColorType, createChart } from "lightweight-charts"
+import {
+  AreaSeries,
+  ColorType,
+  type CreatePriceLineOptions,
+  createChart,
+} from "lightweight-charts"
 import { useEffect, useRef } from "react"
 
-export default function MFI({
-  MFIData,
-}: {
-  MFIData: { time: string; value: number }[]
-}) {
-  const chartContainerRef = useRef<HTMLDivElement | null>(null)
+export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
+  const MFIChartRef = useRef<HTMLDivElement | null>(null)
   const legendRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    const chartContainer = chartContainerRef.current
+    const MFIChartContainer = MFIChartRef.current
     const legend = legendRef.current
 
-    if (!chartContainer || !legend) {
+    if (!MFIChartContainer || !legend) {
       return
     }
 
-    const chart = createChart(chartContainer, {
+    // Chart
+    const MFIchart = createChart(MFIChartContainer, {
       layout: {
         background: { type: ColorType.Solid, color: "#0b0f1a" },
         textColor: "white",
@@ -32,40 +34,45 @@ export default function MFI({
       },
     })
 
-    const areaSeries = chart.addSeries(AreaSeries, {
+    // Series
+    const areaSeries = MFIchart.addSeries(AreaSeries, {
       lineColor: "#2962FF",
       topColor: "#2e6cca",
       bottomColor: "#0c1526",
       lastValueVisible: false,
       priceLineVisible: false,
     })
-    const minPriceLine = {
+
+    // Price lines
+    const minPriceLine: CreatePriceLineOptions = {
       price: 30,
       color: "#ef5350",
       lineWidth: 1,
-      lineStyle: 2, // LineStyle.Dashed
       axisLabelVisible: true,
     }
-    const avgPriceLine = {
+    const avgPriceLine: CreatePriceLineOptions = {
       price: 50,
       color: "white",
       lineWidth: 1,
-      lineStyle: 1, // LineStyle.Dotted
       axisLabelVisible: true,
     }
-    const maxPriceLine = {
+    const maxPriceLine: CreatePriceLineOptions = {
       price: 70,
       color: "#26a69a",
       lineWidth: 1,
-      lineStyle: 2, // LineStyle.Dashed
       axisLabelVisible: true,
     }
     areaSeries.createPriceLine(minPriceLine)
     areaSeries.createPriceLine(avgPriceLine)
     areaSeries.createPriceLine(maxPriceLine)
-    areaSeries.setData(MFIData)
-    chart.timeScale().fitContent()
 
+    // Set data
+    areaSeries.setData(MFIData)
+
+    // Fit content
+    MFIchart.timeScale().fitContent()
+
+    // Legend
     const setLegendContent = (price: number, date: string) => {
       legend.innerHTML = [
         '<div class="text-[12px] font-medium uppercase tracking-[0.08em] text-white/50">BTC / USD</div>',
@@ -73,11 +80,9 @@ export default function MFI({
         `<div class="text-[12px] text-white/70">${date}</div>`,
       ].join("")
     }
-
     const lastDataPoint = MFIData[MFIData.length - 1]
     setLegendContent(lastDataPoint.value, lastDataPoint.time)
-
-    chart.subscribeCrosshairMove((param) => {
+    MFIchart.subscribeCrosshairMove((param) => {
       if (!param.point || !param.time) {
         setLegendContent(lastDataPoint.value, lastDataPoint.time)
         return
@@ -89,16 +94,17 @@ export default function MFI({
         setLegendContent(lastDataPoint.value, lastDataPoint.time)
         return
       }
-
-      const price = "value" in data ? data.value : data.close
+      const price = "value" in data ? data.value : lastDataPoint.value
       const date =
         typeof param.time === "string"
           ? param.time
-          : `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
+          : typeof param.time === "object" && "year" in param.time
+            ? `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
+            : lastDataPoint.time
 
       setLegendContent(price, date)
     })
-
+    // Resize observer
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0]
 
@@ -112,30 +118,30 @@ export default function MFI({
         return
       }
 
-      chart.applyOptions({
+      MFIchart.applyOptions({
         width,
         height,
       })
-      chart.timeScale().fitContent()
+      MFIchart.timeScale().fitContent()
     })
 
-    resizeObserver.observe(chartContainer)
-
+    resizeObserver.observe(MFIChartContainer)
+    // Cleanup
     return () => {
       resizeObserver.disconnect()
-      chart.remove()
+      MFIchart.remove()
     }
-  }, [])
+  }, [MFIData])
 
   return (
-    <div className="relative h-full min-h-0 w-full">
+    <div className="relative h-full w-full">
       <div
         ref={legendRef}
         className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-1"
       />
       <div
-        ref={chartContainerRef}
-        className="h-full min-h-0 w-full"
+        ref={MFIChartRef}
+        className="h-full w-full"
       />
     </div>
   )

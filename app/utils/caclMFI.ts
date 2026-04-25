@@ -1,4 +1,4 @@
-export default function calcFakeMFI(data) {
+export default function calcMFI(data: MFIItem[]) {
   const result = []
 
   for (let i = 1; i < data.length; i++) {
@@ -7,7 +7,7 @@ export default function calcFakeMFI(data) {
 
     const change = curr - prev
 
-    const volumeFactor = 1 + Math.random() * 0.5
+    const volumeFactor = Math.abs(change)
 
     const rawFlow = change * volumeFactor
 

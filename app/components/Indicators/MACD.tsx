@@ -6,78 +6,49 @@ import {
 } from "lightweight-charts"
 import { useEffect, useRef } from "react"
 
-export default function MACD({
-  MACDData,
-}: {
-  MACDData: { time: string; macd: number; signal: number; histogram: number }[]
-}) {
-  const chartContainerRef = useRef<HTMLDivElement | null>(null)
+export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
+  const MACDRef = useRef<HTMLDivElement | null>(null)
   const legendRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    const chartContainer = chartContainerRef.current
+    const MACDChartContainer = MACDRef.current
     const legend = legendRef.current
 
-    if (!chartContainer || !legend) {
+    if (!MACDChartContainer || !legend) {
       return
     }
-
-    const chart = createChart(chartContainer, {
+    // Chart
+    const MACDchart = createChart(MACDChartContainer, {
       layout: {
         background: { type: ColorType.Solid, color: "#0b0f1a" },
         textColor: "white",
       },
       grid: {
         vertLines: {
-          color: "false",
+          color: "black",
         },
         horzLines: {
-          color: "false",
+          color: "black",
         },
       },
     })
-
-    const areaSeries = chart.addSeries(HistogramSeries, {
+    // Series
+    const areaSeries = MACDchart.addSeries(HistogramSeries, {
       lastValueVisible: false,
       priceLineVisible: false,
     })
-    const macdSeries = chart.addSeries(LineSeries, {
+    const macdSeries = MACDchart.addSeries(LineSeries, {
       color: "#4f8cff",
       lineWidth: 2,
       lastValueVisible: false,
       priceLineVisible: false,
     })
-    const signalSeries = chart.addSeries(LineSeries, {
+    const signalSeries = MACDchart.addSeries(LineSeries, {
       color: "#ffb74d",
       lineWidth: 2,
       lastValueVisible: false,
       priceLineVisible: false,
     })
-    // const minPriceLine = {
-    //   price: 30,
-    //   color: "#ef5350",
-    //   lineWidth: 1,
-    //   lineStyle: 2, // LineStyle.Dashed
-    //   axisLabelVisible: true,
-    // }
-    // const avgPriceLine = {
-    //   price: 50,
-    //   color: "white",
-    //   lineWidth: 1,
-    //   lineStyle: 2, // LineStyle.Dotted
-    //   axisLabelVisible: true,
-    // }
-    // const maxPriceLine = {
-    //   price: 70,
-    //   color: "#26a69a",
-    //   lineWidth: 1,
-    //   lineStyle: 2, // LineStyle.Dashed
-    //   axisLabelVisible: true,
-    // }
-    // areaSeries.createPriceLine(minPriceLine)
-    // areaSeries.createPriceLine(avgPriceLine)
-    // areaSeries.createPriceLine(maxPriceLine)
-
     areaSeries.setData(
       MACDData.map((point) => ({
         time: point.time,
@@ -85,6 +56,7 @@ export default function MACD({
         color: point.histogram >= 0 ? "#26a69a" : "#ef5350",
       })),
     )
+    // Set data
     macdSeries.setData(
       MACDData.map((point) => ({
         time: point.time,
@@ -97,8 +69,9 @@ export default function MACD({
         value: point.signal,
       })),
     )
-    chart.timeScale().fitContent()
-
+    // Fit content
+    MACDchart.timeScale().fitContent()
+    // Legend
     const setLegendContent = (
       macd: number,
       signal: number,
@@ -106,14 +79,13 @@ export default function MACD({
       date: string,
     ) => {
       legend.innerHTML = [
-        '<div class="text-[12px] font-medium uppercase tracking-[0.08em] text-white/50">MACD</div>',
-        `<div class="text-[22px] font-semibold leading-none text-[#4f8cff]">${macd.toFixed(2)}</div>`,
-        `<div class="text-[12px] text-[#ffb74d]">Signal ${signal.toFixed(2)}</div>`,
-        `<div class="text-[12px] text-white/70">Histogram ${histogram.toFixed(2)}</div>`,
-        `<div class="text-[12px] text-white/70">${date}</div>`,
+        '<div class="text-[12px] font-medium  text-foreground">MACD</div>',
+        `<div class="text-[22px] font-semibold leading-none text-foreground">${macd.toFixed(2)}</div>`,
+        `<div class="text-[12px] text-foreground">Signal ${signal.toFixed(2)}</div>`,
+        `<div class="text-[12px] text-foreground">Histogram ${histogram.toFixed(2)}</div>`,
+        `<div class="text-[12px] text-foreground">${date}</div>`,
       ].join("")
     }
-
     const lastDataPoint = MACDData[MACDData.length - 1]
     setLegendContent(
       lastDataPoint.macd,
@@ -121,8 +93,7 @@ export default function MACD({
       lastDataPoint.histogram,
       lastDataPoint.time,
     )
-
-    chart.subscribeCrosshairMove((param) => {
+    MACDchart.subscribeCrosshairMove((param) => {
       if (!param.point || !param.time) {
         setLegendContent(
           lastDataPoint.macd,
@@ -146,7 +117,6 @@ export default function MACD({
         )
         return
       }
-
       const histogramValue =
         "value" in histogramData ? histogramData.value : lastDataPoint.histogram
       const macdValue =
@@ -158,11 +128,13 @@ export default function MACD({
       const date =
         typeof param.time === "string"
           ? param.time
-          : `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
+          : typeof param.time === "object" && "year" in param.time
+            ? `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
+            : lastDataPoint.time
 
       setLegendContent(macdValue, signalValue, histogramValue, date)
     })
-
+    // Resize observer
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0]
 
@@ -176,30 +148,30 @@ export default function MACD({
         return
       }
 
-      chart.applyOptions({
+      MACDchart.applyOptions({
         width,
         height,
       })
-      chart.timeScale().fitContent()
+      MACDchart.timeScale().fitContent()
     })
 
-    resizeObserver.observe(chartContainer)
-
+    resizeObserver.observe(MACDChartContainer)
+    // Cleanup
     return () => {
       resizeObserver.disconnect()
-      chart.remove()
+      MACDchart.remove()
     }
   }, [MACDData])
 
   return (
-    <div className="relative h-full min-h-0 w-full">
+    <div className="relative h-full w-full">
       <div
         ref={legendRef}
         className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-1"
       />
       <div
-        ref={chartContainerRef}
-        className="h-full min-h-0 w-full"
+        ref={MACDRef}
+        className="h-full w-full"
       />
     </div>
   )

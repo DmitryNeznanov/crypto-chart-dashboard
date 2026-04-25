@@ -1,22 +1,25 @@
-import { AreaSeries, ColorType, createChart } from "lightweight-charts"
+import {
+  AreaSeries,
+  ColorType,
+  createChart,
+  CreatePriceLineOptions,
+} from "lightweight-charts"
 import { useEffect, useRef } from "react"
 
-export default function MainChart({
-  initialData,
-}: {
-  initialData: { time: string; value: number }[]
-}) {
-  const chartContainerRef = useRef<HTMLDivElement | null>(null)
+export default function MainChart({ PriceData }: { PriceData: PriceItem[] }) {
+  const PriceChartRef = useRef<HTMLDivElement | null>(null)
   const legendRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    const chartContainer = chartContainerRef.current
+    const PriceChartContainer = PriceChartRef.current
     const legend = legendRef.current
 
-    if (!chartContainer || !legend) {
+    if (!PriceChartContainer || !legend) {
       return
     }
-    const chart = createChart(chartContainer, {
+
+    // Chart
+    const PriceChart = createChart(PriceChartContainer, {
       layout: {
         background: { type: ColorType.Solid, color: "#0b0f1a" },
         textColor: "white",
@@ -30,18 +33,19 @@ export default function MainChart({
         },
       },
     })
-    let minimumPrice = initialData[0].value
-    const minPriceLine = {
-      price: minimumPrice,
-      color: "#ef5350",
-      lineWidth: 1,
-      lineStyle: 2, // LineStyle.Dashed
-      axisLabelVisible: true,
-    }
 
+    // Series
+    const areaSeries = PriceChart.addSeries(AreaSeries, {
+      lineColor: "#2962FF",
+      topColor: "#2e6cca",
+      bottomColor: "#0c1526",
+    })
+
+    // Price lines
+    let minimumPrice = PriceData[0].value
     let maximumPrice = minimumPrice
-    for (let i = 1; i < initialData.length; i++) {
-      const price = initialData[i].value
+    for (let i = 1; i < PriceData.length; i++) {
+      const price = PriceData[i].value
       if (price > maximumPrice) {
         maximumPrice = price
       }
@@ -49,33 +53,40 @@ export default function MainChart({
         minimumPrice = price
       }
     }
-    const maxPriceLine = {
+    const minPriceLine: CreatePriceLineOptions = {
+      price: minimumPrice,
+      color: "#ef5350",
+      lineWidth: 1,
+      lineStyle: 2,
+      axisLabelVisible: true,
+    }
+    const maxPriceLine: CreatePriceLineOptions = {
       price: maximumPrice,
       color: "#26a69a",
       lineWidth: 1,
-      lineStyle: 2, // LineStyle.Dashed
+      lineStyle: 2,
       axisLabelVisible: true,
     }
+    areaSeries.createPriceLine(minPriceLine)
+    areaSeries.createPriceLine(maxPriceLine)
+
+    // Set data
+    areaSeries.setData(PriceData)
+
+    // Localization
     const currentLocale = window.navigator.languages[0]
     const myPriceFormatter = Intl.NumberFormat(currentLocale, {
       style: "currency",
       currency: "EUR",
     }).format
-    chart.applyOptions({
+    PriceChart.applyOptions({
       localization: {
         priceFormatter: myPriceFormatter,
       },
     })
-    const areaSeries = chart.addSeries(AreaSeries, {
-      lineColor: "#2962FF",
-      topColor: "#2e6cca",
-      bottomColor: "#0c1526",
-    })
-    areaSeries.createPriceLine(minPriceLine)
-    areaSeries.createPriceLine(maxPriceLine)
-    areaSeries.setData(initialData)
-    chart.timeScale().fitContent()
-
+    // Fit content
+    PriceChart.timeScale().fitContent()
+    // Legend
     const setLegendContent = (price: number, date: string) => {
       legend.innerHTML = [
         '<div class="text-[12px] font-medium uppercase tracking-[0.08em] text-white/50">BTC / USD</div>',
@@ -83,11 +94,9 @@ export default function MainChart({
         `<div class="text-[12px] text-white/70">${date}</div>`,
       ].join("")
     }
-
-    const lastDataPoint = initialData[initialData.length - 1]
+    const lastDataPoint = PriceData[PriceData.length - 1]
     setLegendContent(lastDataPoint.value, lastDataPoint.time)
-
-    chart.subscribeCrosshairMove((param) => {
+    PriceChart.subscribeCrosshairMove((param) => {
       if (!param.point || !param.time) {
         setLegendContent(lastDataPoint.value, lastDataPoint.time)
         return
@@ -99,16 +108,17 @@ export default function MainChart({
         setLegendContent(lastDataPoint.value, lastDataPoint.time)
         return
       }
-
-      const price = "value" in data ? data.value : data.close
+      const price = "value" in data ? data.value : lastDataPoint.value
       const date =
         typeof param.time === "string"
           ? param.time
-          : `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
+          : typeof param.time === "object" && "year" in param.time
+            ? `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
+            : lastDataPoint.time
 
       setLegendContent(price, date)
     })
-
+    // Resize observer
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0]
 
@@ -122,30 +132,30 @@ export default function MainChart({
         return
       }
 
-      chart.applyOptions({
+      PriceChart.applyOptions({
         width,
         height,
       })
-      chart.timeScale().fitContent()
+      PriceChart.timeScale().fitContent()
     })
 
-    resizeObserver.observe(chartContainer)
+    resizeObserver.observe(PriceChartContainer)
 
     return () => {
       resizeObserver.disconnect()
-      chart.remove()
+      PriceChart.remove()
     }
-  }, [])
+  }, [PriceData])
 
   return (
-    <div className="relative h-full min-h-0 w-full">
+    <div className="relative h-full w-full">
       <div
         ref={legendRef}
         className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-1"
       />
       <div
-        ref={chartContainerRef}
-        className="h-full min-h-0 w-full"
+        ref={PriceChartRef}
+        className="h-full w-full"
       />
     </div>
   )

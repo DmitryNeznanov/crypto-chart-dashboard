@@ -25,7 +25,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} ${jetBrainsMono.variable} h-full`}>
-      <body className="">
+      <body>
         <main>{children}</main>
       </body>
     </html>

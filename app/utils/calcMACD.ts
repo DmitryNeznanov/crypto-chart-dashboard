@@ -1,12 +1,3 @@
-type Point = { time: string; value: number }
-
-type MACDPoint = {
-  time: string
-  macd: number
-  signal: number
-  histogram: number
-}
-
 // EMA helper
 function calcEMA(data: number[], period: number) {
   const k = 2 / (period + 1)
@@ -26,7 +17,7 @@ function calcEMA(data: number[], period: number) {
 }
 
 // MACD
-export function calcMACD(price: Point[]): MACDPoint[] {
+export default function calcMACD(price: PriceItem[]): MACDItem[] {
   const values = price.map((p) => p.value)
 
   const ema12 = calcEMA(values, 12)
