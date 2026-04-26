@@ -2,13 +2,37 @@ import {
   ColorType,
   createChart,
   HistogramSeries,
+  type ISeriesApi,
   LineSeries,
+  type LogicalRange,
+  type SeriesType,
+  type Time,
 } from "lightweight-charts"
 import { useEffect, useRef } from "react"
 
-export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
+export default function MACD({
+  MACDData,
+  crosshairTime,
+  onCrosshairChange,
+  activeChart,
+  onActiveChartChange,
+  visibleLogicalRange,
+  onVisibleLogicalRangeChange,
+}: {
+  MACDData: MACDItem[]
+  crosshairTime: string | null
+  onCrosshairChange: (time: string | null) => void
+  activeChart: "price" | "macd" | "mfi" | null
+  onActiveChartChange: (chart: "price" | "macd" | "mfi" | null) => void
+  visibleLogicalRange: LogicalRange | null
+  onVisibleLogicalRangeChange: (range: LogicalRange | null) => void
+}) {
   const MACDRef = useRef<HTMLDivElement | null>(null)
   const legendRef = useRef<HTMLDivElement | null>(null)
+  const chartApiRef = useRef<ReturnType<typeof createChart> | null>(null)
+  const macdSeriesRef = useRef<ISeriesApi<SeriesType, Time> | null>(null)
+  const isSyncingRef = useRef(false)
+  const isSyncingRangeRef = useRef(false)
 
   useEffect(() => {
     const MACDChartContainer = MACDRef.current
@@ -17,7 +41,7 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
     if (!MACDChartContainer || !legend) {
       return
     }
-    // Chart
+
     const MACDchart = createChart(MACDChartContainer, {
       layout: {
         background: { type: ColorType.Solid, color: "#0b0f1a" },
@@ -32,7 +56,7 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
         },
       },
     })
-    // Series
+
     const areaSeries = MACDchart.addSeries(HistogramSeries, {
       lastValueVisible: false,
       priceLineVisible: false,
@@ -49,6 +73,10 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
       lastValueVisible: false,
       priceLineVisible: false,
     })
+
+    chartApiRef.current = MACDchart
+    macdSeriesRef.current = macdSeries
+
     areaSeries.setData(
       MACDData.map((point) => ({
         time: point.time,
@@ -56,7 +84,6 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
         color: point.histogram >= 0 ? "#26a69a" : "#ef5350",
       })),
     )
-    // Set data
     macdSeries.setData(
       MACDData.map((point) => ({
         time: point.time,
@@ -69,9 +96,9 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
         value: point.signal,
       })),
     )
-    // Fit content
+
     MACDchart.timeScale().fitContent()
-    // Legend
+
     const setLegendContent = (
       macd: number,
       signal: number,
@@ -86,6 +113,7 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
         `<div class="text-[12px] text-foreground">${date}</div>`,
       ].join("")
     }
+
     const lastDataPoint = MACDData[MACDData.length - 1]
     setLegendContent(
       lastDataPoint.macd,
@@ -93,8 +121,19 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
       lastDataPoint.histogram,
       lastDataPoint.time,
     )
+
     MACDchart.subscribeCrosshairMove((param) => {
+      if (isSyncingRef.current) {
+        return
+      }
+
+      if (!param.sourceEvent) {
+        return
+      }
+
       if (!param.point || !param.time) {
+        onActiveChartChange(null)
+        onCrosshairChange(null)
         setLegendContent(
           lastDataPoint.macd,
           lastDataPoint.signal,
@@ -117,6 +156,7 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
         )
         return
       }
+
       const histogramValue =
         "value" in histogramData ? histogramData.value : lastDataPoint.histogram
       const macdValue =
@@ -132,9 +172,19 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
             ? `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
             : lastDataPoint.time
 
+      onActiveChartChange("macd")
+      onCrosshairChange(date)
       setLegendContent(macdValue, signalValue, histogramValue, date)
     })
-    // Resize observer
+
+    MACDchart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (isSyncingRangeRef.current) {
+        return
+      }
+
+      onVisibleLogicalRangeChange(range)
+    })
+
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0]
 
@@ -152,16 +202,83 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
         width,
         height,
       })
-      MACDchart.timeScale().fitContent()
     })
 
     resizeObserver.observe(MACDChartContainer)
-    // Cleanup
+
     return () => {
       resizeObserver.disconnect()
+      chartApiRef.current = null
+      macdSeriesRef.current = null
       MACDchart.remove()
     }
-  }, [MACDData])
+  }, [MACDData, onActiveChartChange, onCrosshairChange, onVisibleLogicalRangeChange])
+
+  useEffect(() => {
+    const chart = chartApiRef.current
+    const series = macdSeriesRef.current
+    const legend = legendRef.current
+    const lastDataPoint = MACDData[MACDData.length - 1]
+
+    if (!chart || !series || !legend) {
+      return
+    }
+
+    const setLegendContent = (
+      macd: number,
+      signal: number,
+      histogram: number,
+      date: string,
+    ) => {
+      legend.innerHTML = [
+        '<div class="text-[12px] font-medium  text-foreground">MACD</div>',
+        `<div class="text-[22px] font-semibold leading-none text-foreground">${macd.toFixed(2)}</div>`,
+        `<div class="text-[12px] text-foreground">Signal ${signal.toFixed(2)}</div>`,
+        `<div class="text-[12px] text-foreground">Histogram ${histogram.toFixed(2)}</div>`,
+        `<div class="text-[12px] text-foreground">${date}</div>`,
+      ].join("")
+    }
+
+    if (!crosshairTime) {
+      isSyncingRef.current = true
+      chart.clearCrosshairPosition()
+      setLegendContent(
+        lastDataPoint.macd,
+        lastDataPoint.signal,
+        lastDataPoint.histogram,
+        lastDataPoint.time,
+      )
+      isSyncingRef.current = false
+      return
+    }
+
+    if (activeChart === "macd") {
+      return
+    }
+
+    const point = MACDData.find((item) => item.time === crosshairTime)
+
+    if (!point) {
+      return
+    }
+
+    isSyncingRef.current = true
+    chart.setCrosshairPosition(point.macd, point.time, series)
+    setLegendContent(point.macd, point.signal, point.histogram, point.time)
+    isSyncingRef.current = false
+  }, [MACDData, activeChart, crosshairTime])
+
+  useEffect(() => {
+    const chart = chartApiRef.current
+
+    if (!chart || !visibleLogicalRange || activeChart === "macd") {
+      return
+    }
+
+    isSyncingRangeRef.current = true
+    chart.timeScale().setVisibleLogicalRange(visibleLogicalRange)
+    isSyncingRangeRef.current = false
+  }, [activeChart, visibleLogicalRange])
 
   return (
     <div className="relative h-full w-full">

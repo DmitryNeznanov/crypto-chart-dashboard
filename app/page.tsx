@@ -1,12 +1,21 @@
 "use client"
 
+import { useState } from "react"
+import type { LogicalRange } from "lightweight-charts"
 import Settings from "./components/DashboardControls"
 import MACD from "./components/Indicators/MACD"
 import MFI from "./components/Indicators/MFI"
 import MainContent from "./components/MainContent/MainContent"
 import calcMACD from "./utils/calcMACD"
 import calcFakeMFI from "./utils/caclMFI"
+
 export default function Dashboard() {
+  const [crosshairTime, setCrosshairTime] = useState<string | null>(null)
+  const [activeChart, setActiveChart] = useState<"price" | "macd" | "mfi" | null>(
+    null,
+  )
+  const [visibleLogicalRange, setVisibleLogicalRange] =
+    useState<LogicalRange | null>(null)
   const initialData = [
     { time: "2018-10-19", value: 54.9 },
     { time: "2018-10-22", value: 54.98 },
@@ -165,13 +174,37 @@ export default function Dashboard() {
   return (
     <div className="grid grid-cols-12 grid-rows-6 h-screen w-screen gap-[16px] p-[16px] bg-black">
       <div className="col-span-10 row-span-3">
-        <MainContent PriceData={PriceData} />
+        <MainContent
+          PriceData={PriceData}
+          crosshairTime={crosshairTime}
+          onCrosshairChange={setCrosshairTime}
+          activeChart={activeChart}
+          onActiveChartChange={setActiveChart}
+          visibleLogicalRange={visibleLogicalRange}
+          onVisibleLogicalRangeChange={setVisibleLogicalRange}
+        />
       </div>
       <div className="col-span-5 row-span-3 col-start-1 row-start-4 bg-background frame">
-        <MACD MACDData={MACDData} />
+        <MACD
+          MACDData={MACDData}
+          crosshairTime={crosshairTime}
+          onCrosshairChange={setCrosshairTime}
+          activeChart={activeChart}
+          onActiveChartChange={setActiveChart}
+          visibleLogicalRange={visibleLogicalRange}
+          onVisibleLogicalRangeChange={setVisibleLogicalRange}
+        />
       </div>
       <div className="col-span-5 row-span-3 col-start-6 row-start-4 frame">
-        <MFI MFIData={MFIData} />
+        <MFI
+          MFIData={MFIData}
+          crosshairTime={crosshairTime}
+          onCrosshairChange={setCrosshairTime}
+          activeChart={activeChart}
+          onActiveChartChange={setActiveChart}
+          visibleLogicalRange={visibleLogicalRange}
+          onVisibleLogicalRangeChange={setVisibleLogicalRange}
+        />
       </div>
       <div className="col-span-3 row-span-6 col-start-11 row-start-1 frame">
         <Settings />

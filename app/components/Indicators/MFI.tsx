@@ -3,12 +3,36 @@ import {
   ColorType,
   type CreatePriceLineOptions,
   createChart,
+  type ISeriesApi,
+  type LogicalRange,
+  type SeriesType,
+  type Time,
 } from "lightweight-charts"
 import { useEffect, useRef } from "react"
 
-export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
+export default function MFI({
+  MFIData,
+  crosshairTime,
+  onCrosshairChange,
+  activeChart,
+  onActiveChartChange,
+  visibleLogicalRange,
+  onVisibleLogicalRangeChange,
+}: {
+  MFIData: MFIItem[]
+  crosshairTime: string | null
+  onCrosshairChange: (time: string | null) => void
+  activeChart: "price" | "macd" | "mfi" | null
+  onActiveChartChange: (chart: "price" | "macd" | "mfi" | null) => void
+  visibleLogicalRange: LogicalRange | null
+  onVisibleLogicalRangeChange: (range: LogicalRange | null) => void
+}) {
   const MFIChartRef = useRef<HTMLDivElement | null>(null)
   const legendRef = useRef<HTMLDivElement | null>(null)
+  const chartApiRef = useRef<ReturnType<typeof createChart> | null>(null)
+  const areaSeriesRef = useRef<ISeriesApi<SeriesType, Time> | null>(null)
+  const isSyncingRef = useRef(false)
+  const isSyncingRangeRef = useRef(false)
 
   useEffect(() => {
     const MFIChartContainer = MFIChartRef.current
@@ -18,7 +42,6 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
       return
     }
 
-    // Chart
     const MFIchart = createChart(MFIChartContainer, {
       layout: {
         background: { type: ColorType.Solid, color: "#0b0f1a" },
@@ -34,7 +57,6 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
       },
     })
 
-    // Series
     const areaSeries = MFIchart.addSeries(AreaSeries, {
       lineColor: "#2962FF",
       topColor: "#2e6cca",
@@ -43,7 +65,9 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
       priceLineVisible: false,
     })
 
-    // Price lines
+    chartApiRef.current = MFIchart
+    areaSeriesRef.current = areaSeries
+
     const minPriceLine: CreatePriceLineOptions = {
       price: 30,
       color: "#ef5350",
@@ -66,13 +90,9 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
     areaSeries.createPriceLine(avgPriceLine)
     areaSeries.createPriceLine(maxPriceLine)
 
-    // Set data
     areaSeries.setData(MFIData)
-
-    // Fit content
     MFIchart.timeScale().fitContent()
 
-    // Legend
     const setLegendContent = (price: number, date: string) => {
       legend.innerHTML = [
         '<div class="text-[12px] font-medium uppercase tracking-[0.08em] text-white/50">BTC / USD</div>',
@@ -80,10 +100,22 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
         `<div class="text-[12px] text-white/70">${date}</div>`,
       ].join("")
     }
+
     const lastDataPoint = MFIData[MFIData.length - 1]
     setLegendContent(lastDataPoint.value, lastDataPoint.time)
+
     MFIchart.subscribeCrosshairMove((param) => {
+      if (isSyncingRef.current) {
+        return
+      }
+
+      if (!param.sourceEvent) {
+        return
+      }
+
       if (!param.point || !param.time) {
+        onActiveChartChange(null)
+        onCrosshairChange(null)
         setLegendContent(lastDataPoint.value, lastDataPoint.time)
         return
       }
@@ -94,6 +126,7 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
         setLegendContent(lastDataPoint.value, lastDataPoint.time)
         return
       }
+
       const price = "value" in data ? data.value : lastDataPoint.value
       const date =
         typeof param.time === "string"
@@ -102,9 +135,19 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
             ? `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`
             : lastDataPoint.time
 
+      onActiveChartChange("mfi")
+      onCrosshairChange(date)
       setLegendContent(price, date)
     })
-    // Resize observer
+
+    MFIchart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (isSyncingRangeRef.current) {
+        return
+      }
+
+      onVisibleLogicalRangeChange(range)
+    })
+
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0]
 
@@ -122,16 +165,71 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
         width,
         height,
       })
-      MFIchart.timeScale().fitContent()
     })
 
     resizeObserver.observe(MFIChartContainer)
-    // Cleanup
+
     return () => {
       resizeObserver.disconnect()
+      chartApiRef.current = null
+      areaSeriesRef.current = null
       MFIchart.remove()
     }
-  }, [MFIData])
+  }, [MFIData, onActiveChartChange, onCrosshairChange, onVisibleLogicalRangeChange])
+
+  useEffect(() => {
+    const chart = chartApiRef.current
+    const series = areaSeriesRef.current
+    const legend = legendRef.current
+    const lastDataPoint = MFIData[MFIData.length - 1]
+
+    if (!chart || !series || !legend) {
+      return
+    }
+
+    const setLegendContent = (price: number, date: string) => {
+      legend.innerHTML = [
+        '<div class="text-[12px] font-medium uppercase tracking-[0.08em] text-white/50">BTC / USD</div>',
+        `<div class="text-[22px] font-semibold leading-none text-white">${price.toFixed(2)}</div>`,
+        `<div class="text-[12px] text-white/70">${date}</div>`,
+      ].join("")
+    }
+
+    if (!crosshairTime) {
+      isSyncingRef.current = true
+      chart.clearCrosshairPosition()
+      setLegendContent(lastDataPoint.value, lastDataPoint.time)
+      isSyncingRef.current = false
+      return
+    }
+
+    if (activeChart === "mfi") {
+      return
+    }
+
+    const point = MFIData.find((item) => item.time === crosshairTime)
+
+    if (!point) {
+      return
+    }
+
+    isSyncingRef.current = true
+    chart.setCrosshairPosition(point.value, point.time, series)
+    setLegendContent(point.value, point.time)
+    isSyncingRef.current = false
+  }, [MFIData, activeChart, crosshairTime])
+
+  useEffect(() => {
+    const chart = chartApiRef.current
+
+    if (!chart || !visibleLogicalRange || activeChart === "mfi") {
+      return
+    }
+
+    isSyncingRangeRef.current = true
+    chart.timeScale().setVisibleLogicalRange(visibleLogicalRange)
+    isSyncingRangeRef.current = false
+  }, [activeChart, visibleLogicalRange])
 
   return (
     <div className="relative h-full w-full">
