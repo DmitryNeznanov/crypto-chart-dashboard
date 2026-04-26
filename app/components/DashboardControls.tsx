@@ -1,6 +1,3 @@
-type ChartRange = "1m" | "3m" | "6m" | "all"
-type Currency = "BTC" | "USDT" | "ETH"
-
 const rangeOptions: { label: string; value: ChartRange }[] = [
   { label: "1m", value: "1m" },
   { label: "3m", value: "3m" },
@@ -25,62 +22,54 @@ export default function DashboardControls({
   onCurrencyChange: (currency: Currency) => void
 }) {
   return (
-    <aside className="flex h-full flex-col gap-6 p-5">
-      <div className="space-y-1">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
-          Asset
+    <aside className="flex h-full flex-col gap-[16px] p-[16px]">
+      <article className="">
+        <h2 className="text-lg font-semibold text-white">Сryptocurrency </h2>
+        <p className="text-sm text-white/50">
+          Select a cryptocurrency to view its price data
         </p>
-        <h2 className="text-lg font-semibold text-white">Current currency</h2>
-      </div>
+        <div className="mt-[16px] grid grid-cols-2 gap-3">
+          {currencyOptions.map((option) => {
+            const isActive = option.value === activeCurrency
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => onCurrencyChange(option.value)}
+                className={`button-secondary ${
+                  isActive
+                    ? "border-blue-500 bg-blue-500/30 text-white"
+                    : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                }`}>
+                {option.label}
+              </button>
+            )
+          })}
+        </div>
+      </article>
+      <article>
+        <h2 className="text-lg font-semibold text-white">Chart Range</h2>
+        <p className="text-sm text-white/50">Select a time range</p>
+        <div className="mt-[16px] grid grid-cols-2 gap-3">
+          {rangeOptions.map((option) => {
+            const isActive = option.value === activeRange
 
-      <div className="grid grid-cols-1 gap-3">
-        {currencyOptions.map((option) => {
-          const isActive = option.value === activeCurrency
-
-          return (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => onCurrencyChange(option.value)}
-              className={`rounded-lg border px-4 py-3 text-left text-sm font-medium transition ${
-                isActive
-                  ? "border-emerald-400 bg-emerald-500/20 text-white"
-                  : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
-              }`}
-            >
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="space-y-1">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
-          Chart Range
-        </p>
-        <h2 className="text-lg font-semibold text-white">Slice active charts</h2>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3">
-        {rangeOptions.map((option) => {
-          const isActive = option.value === activeRange
-
-          return (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => onRangeChange(option.value)}
-              className={`rounded-lg border px-4 py-3 text-left text-sm font-medium transition ${
-                isActive
-                  ? "border-blue-400 bg-blue-500/20 text-white"
-                  : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
-              }`}
-            >
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => onRangeChange(option.value)}
+                className={`button-secondary ${
+                  isActive
+                    ? "border-blue-400 bg-blue-500/20 text-white"
+                    : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                }`}>
+                {option.label}
+              </button>
+            )
+          })}
+        </div>
+      </article>
     </aside>
   )
 }

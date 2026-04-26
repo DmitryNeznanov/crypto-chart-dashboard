@@ -43,4 +43,10 @@ body {
   .frame {
     @apply bg-background rounded-[24px] p-[16px];
   }
+  .button-primary {
+    @apply rounded bg-blue-500/75 px-3 py-1 text-sm text-white hover:bg-blue-600 active:bg-blue-700 hover:cursor-pointer disabled:bg-blue-500/40 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .button-secondary {
+    @apply rounded-lg border px-4 py-3 text-left text-sm font-medium hover:cursor-pointer;
+  }
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState } from "react"
 import BTCPriceHistory from "./data/BTC.json"
 import ETHPriceHistory from "./data/ETH.json"
 import USDTPriceHistory from "./data/USDT.json"
@@ -11,10 +11,6 @@ import PriceChart from "./components/PriceChart"
 import Header from "./components/Header"
 import MACD from "./components/Indicators/MACD"
 import MFI from "./components/Indicators/MFI"
-
-// Ts types
-type ChartRange = "1m" | "3m" | "6m" | "all"
-type Currency = "BTC" | "USDT" | "ETH"
 
 // Helper function to filter data based on the selected range
 function filterByRange<T extends { time: string }>(
@@ -43,7 +39,6 @@ function filterByRange<T extends { time: string }>(
 export default function Dashboard() {
   const [activeRange, setActiveRange] = useState<ChartRange>("all")
   const [activeCurrency, setActiveCurrency] = useState<Currency>("BTC")
-  const chartRef = useRef<any>(null)
   // Map currency
   const priceHistoryMap: Record<Currency, PriceItem[]> = {
     BTC: BTCPriceHistory,
@@ -59,33 +54,33 @@ export default function Dashboard() {
   const MFIData = filterByRange(allMFIData, activeRange)
 
   return (
-    <div className="grid grid-cols-12 grid-rows-12 h-screen w-screen gap-[16px] bg-black p-[16px]">
-      <div className="frame col-span-10 row-span-1">
+    <div
+      className="grid h-screen w-screen gap-[16px] p-[16px] bg-black overflow-hidden grid-cols-[minmax(0,1fr)_260px] grid-rows-[60px_1fr_minmax(0,1fr)]
+">
+      <div className="min-h-0 frame col-span-1 row-start-1">
         <Header
           PriceData={PriceData}
           currency={activeCurrency}
-          chartRef={chartRef}
         />
       </div>
-      <div className="frame col-span-10 row-span-6 col-start-1 row-start-2">
-        <PriceChart
-          PriceData={PriceData}
-          ref={chartRef}
-        />
-      </div>
-      <div className="frame col-span-5 row-span-5 col-start-1 row-start-8 bg-background">
-        <MACD MACDData={MACDData} />
-      </div>
-      <div className="frame col-span-5 row-span-5 col-start-6 row-start-8">
-        <MFI MFIData={MFIData} />
-      </div>
-      <div className="frame col-span-2 row-span-12 col-start-11 row-start-1">
+      <div className="min-h-0 frame col-start-2 row-span-3 row-start-1">
         <Settings
           activeRange={activeRange}
           activeCurrency={activeCurrency}
           onRangeChange={setActiveRange}
           onCurrencyChange={setActiveCurrency}
         />
+      </div>
+      <div className="min-h-0 frame col-start-1 row-start-2">
+        <PriceChart PriceData={PriceData} />
+      </div>
+      <div className="min-h-0 col-start-1 row-start-3 grid grid-cols-2 gap-4">
+        <div className="min-h-0 frame">
+          <MACD MACDData={MACDData} />
+        </div>
+        <div className="min-h-0 frame">
+          <MFI MFIData={MFIData} />
+        </div>
       </div>
     </div>
   )
