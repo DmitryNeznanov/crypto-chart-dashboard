@@ -4,7 +4,7 @@ import { useState } from "react"
 import BTCPriceHistory from "./data/BTC.json"
 import ETHPriceHistory from "./data/ETH.json"
 import USDTPriceHistory from "./data/USDT.json"
-import Settings from "./components/DashboardControls"
+import Settings from "./components/Controls"
 import calcMACD from "./utils/calcMACD"
 import calcMFI from "./utils/calcMFI"
 import PriceChart from "./components/Chart"
@@ -30,10 +30,16 @@ export default function Dashboard() {
   const baseData = priceHistoryMap[activeCurrency]
 
   const filteredData = filterByDateRange(baseData, activeRange)
-
   const chartCandleData = calcCandle(filteredData)
   const MACDData = filterByDateRange(calcMACD(filteredData), activeRange)
   const MFIData = filterByDateRange(calcMFI(filteredData), activeRange)
+
+  function handleCurrencyChange(key: "macd" | "mfi" | "price") {
+    setIndicators((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }))
+  }
   return (
     <div
       className="grid h-screen w-screen gap-[16px] p-[16px] bg-black overflow-hidden grid-cols-[minmax(0,1fr)_260px] grid-rows-[60px_1fr_minmax(0,1fr)]
@@ -51,12 +57,7 @@ export default function Dashboard() {
           onRangeChange={setActiveRange}
           onCurrencyChange={setActiveCurrency}
           indicators={indicators}
-          onToggleIndicator={(key) =>
-            setIndicators((prev) => ({
-              ...prev,
-              [key]: !prev[key],
-            }))
-          }
+          onToggleIndicator={handleCurrencyChange}
         />
       </div>
       <div className="min-h-0 frame col-start-1 row-start-2 row-span-2">

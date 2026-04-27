@@ -10,7 +10,7 @@ const currencyOptions: { label: string; value: Currency }[] = [
   { label: "ETH", value: "ETH" },
 ]
 
-export default function DashboardControls({
+export default function Controls({
   activeRange,
   activeCurrency,
   onRangeChange,
@@ -22,7 +22,7 @@ export default function DashboardControls({
   activeCurrency: Currency
   onRangeChange: (range: ChartRange) => void
   onCurrencyChange: (currency: Currency) => void
-  indicators: { macd: boolean; mfi: boolean }
+  indicators: { macd: boolean; mfi: boolean; price: boolean }
   onToggleIndicator: (key: "macd" | "mfi" | "price") => void
 }) {
   return (

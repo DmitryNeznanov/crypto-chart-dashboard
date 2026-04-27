@@ -4,10 +4,10 @@ import { ColorType, createChart } from "lightweight-charts"
 import { useEffect, useRef } from "react"
 import resizeObserver from "@/app/utils/resizeObserver"
 import useCrosshairLegend from "../hooks/useCrosshairLegend"
-import { addPriceSeries } from "./Indicators/addPriceSeries"
-import { addMACDSeries } from "./Indicators/addMACDSeries"
+import { addPriceSeries } from "../utils/Indicators/addPriceSeries"
+import { addMACDSeries } from "../utils/Indicators/addMACDSeries"
 
-import { addMFISeries } from "./Indicators/addMFISeries"
+import { addMFISeries } from "../utils/Indicators/addMFISeries"
 
 export default function Chart({
   chartData,
