@@ -12,7 +12,13 @@ interface MFIItem {
   time: string
   value: number
 }
-
+interface CandleItem {
+  time: string
+  open: number
+  high: number
+  low: number
+  close: number
+}
 type Item = {
   time: string
 }

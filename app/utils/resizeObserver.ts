@@ -19,5 +19,6 @@ export default function resizeObserver(chart: IChartApi) {
       height,
     })
   })
+
   return resizeObserver
 }

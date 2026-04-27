@@ -15,11 +15,15 @@ export default function DashboardControls({
   activeCurrency,
   onRangeChange,
   onCurrencyChange,
+  indicators,
+  onToggleIndicator,
 }: {
   activeRange: ChartRange
   activeCurrency: Currency
   onRangeChange: (range: ChartRange) => void
   onCurrencyChange: (currency: Currency) => void
+  indicators: { macd: boolean; mfi: boolean }
+  onToggleIndicator: (key: "macd" | "mfi" | "price") => void
 }) {
   return (
     <aside className="flex h-full flex-col gap-[16px] p-[16px]">
@@ -66,6 +70,29 @@ export default function DashboardControls({
               </button>
             )
           })}
+        </div>
+      </article>
+      <article>
+        <h2 className="text-lg font-semibold text-white">Indicators</h2>
+        <p className="text-sm text-white/50">Toggle technical indicators</p>
+
+        <div className="mt-[16px] flex flex-col gap-[12px]">
+          <button
+            onClick={() => onToggleIndicator("price")}
+            className={indicators.price ? "button-active" : "button-inactive"}>
+            Price
+          </button>
+          <button
+            onClick={() => onToggleIndicator("macd")}
+            className={indicators.macd ? "button-active" : "button-inactive"}>
+            MACD
+          </button>
+
+          <button
+            onClick={() => onToggleIndicator("mfi")}
+            className={indicators.mfi ? "button-active" : "button-inactive"}>
+            MFI
+          </button>
         </div>
       </article>
     </aside>

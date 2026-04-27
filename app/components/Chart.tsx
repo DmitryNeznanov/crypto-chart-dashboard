@@ -1,118 +1,115 @@
 "use client"
 
-import {
-  AreaSeries,
-  ColorType,
-  createChart,
-  CreatePriceLineOptions,
-} from "lightweight-charts"
+import { ColorType, createChart } from "lightweight-charts"
 import { useEffect, useRef } from "react"
 import resizeObserver from "@/app/utils/resizeObserver"
 import useCrosshairLegend from "../hooks/useCrosshairLegend"
+import { addPriceSeries } from "./Indicators/addPriceSeries"
+import { addMACDSeries } from "./Indicators/addMACDSeries"
 
-export default function Chart({ PriceData }: { PriceData: PriceItem[] }) {
-  const PriceChartRef = useRef<HTMLDivElement | null>(null)
+import { addMFISeries } from "./Indicators/addMFISeries"
 
-  const { legend, setupCrosshair } = useCrosshairLegend(PriceData)
-
+export default function Chart({
+  chartData,
+  chartCandleData,
+  MACDData,
+  MFIData,
+  indicators,
+}: {
+  chartData: PriceItem[]
+  chartCandleData: CandleItem[]
+  MACDData: MACDItem[]
+  MFIData: MFIItem[]
+  indicators: { macd: boolean; mfi: boolean; price: boolean }
+}) {
+  const chartRef = useRef<HTMLDivElement | null>(null)
+  const { legend: MACDlegend, setupCrosshair: setupMACDCrosshair } =
+    useCrosshairLegend(MACDData)
+  const { legend: MFILegend, setupCrosshair: setupMFICrosshair } =
+    useCrosshairLegend(MFIData)
+  const { legend: PriceLegend, setupCrosshair: setupPriceCrosshair } =
+    useCrosshairLegend(chartData)
   useEffect(() => {
-    const container = PriceChartRef.current
-    if (!container) return
+    const chartContainer = chartRef.current
+    if (!chartContainer) return
 
-    // Create chart
-    const chart = createChart(container, {
+    const chart = createChart(chartContainer, {
       layout: {
         background: { type: ColorType.Solid, color: "#0b0f1a" },
         textColor: "white",
       },
       grid: {
-        vertLines: {
-          color: "false",
-        },
-        horzLines: {
-          color: "false",
-        },
+        vertLines: { color: "false" },
+        horzLines: { color: "false" },
       },
     })
 
-    // Series
-    const areaSeries = chart.addSeries(AreaSeries, {
-      lineColor: "#2962FF",
-      topColor: "#2e6cca",
-      bottomColor: "#0c1526",
-    })
+    let paneIndex = 0
 
-    // Price lines
-    let minimumPrice = PriceData[0].value
-    let maximumPrice = minimumPrice
-    for (let i = 1; i < PriceData.length; i++) {
-      const price = PriceData[i].value
-      if (price > maximumPrice) {
-        maximumPrice = price
-      }
-      if (price < minimumPrice) {
-        minimumPrice = price
-      }
+    if (indicators.price) {
+      addPriceSeries(chart, chartData, chartCandleData, paneIndex++)
     }
-    const minPriceLine: CreatePriceLineOptions = {
-      price: minimumPrice,
-      color: "#ef5350",
-      lineWidth: 1,
-      lineStyle: 2,
-      axisLabelVisible: true,
+
+    if (indicators.macd) {
+      addMACDSeries(chart, MACDData, paneIndex++)
     }
-    const maxPriceLine: CreatePriceLineOptions = {
-      price: maximumPrice,
-      color: "#26a69a",
-      lineWidth: 1,
-      lineStyle: 2,
-      axisLabelVisible: true,
+
+    if (indicators.mfi) {
+      addMFISeries(chart, MFIData, paneIndex++)
     }
-    areaSeries.createPriceLine(minPriceLine)
-    areaSeries.createPriceLine(maxPriceLine)
 
-    // Set series data
-    areaSeries.setData(PriceData)
+    setupMACDCrosshair(chart)
+    setupMFICrosshair(chart)
+    setupPriceCrosshair(chart)
 
-    // Localization
-    const currentLocale = window.navigator.languages[0]
-    const myPriceFormatter = Intl.NumberFormat(currentLocale, {
-      style: "currency",
-      currency: "EUR",
-    }).format
-    chart.applyOptions({
-      localization: {
-        priceFormatter: myPriceFormatter,
-      },
-    })
-    // Setup legend and crosshair
-    setupCrosshair(chart)
-    // Resize handling
-    const resizeChart = resizeObserver(chart)
-    resizeChart.observe(container)
+    const resize = resizeObserver(chart)
+    resize.observe(chartContainer)
 
-    // Fit content after setting data to ensure the chart scales correctly
     chart.timeScale().fitContent()
 
     return () => {
-      resizeChart.disconnect()
+      resize.disconnect()
       chart.remove()
     }
-  }, [PriceData, setupCrosshair])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chartData, chartCandleData, MACDData, MFIData, indicators])
 
   return (
-    <div className="relative h-full w-full">
-      <div className="pointer-events-none absolute left-[12px] top-[12px] z-10 flex flex-col gap-[2px] text-white/50 text-[12px]">
-        <div className="font-medium uppercase">Price</div>
-        <div className="text-[22px] font-semibold leading-none text-white">
-          {legend.value.toFixed(2)}
-        </div>
-        <div>{legend.time}</div>
-      </div>
+    <div className="relative w-full h-full">
+      <div className="pointer-events-none absolute left-[12px] top-[12px] z-10 flex flex-col gap-[6px] text-white/80 text-[12px] tabular-nums overflow-hidden w-max h-max">
+        <time>{MACDlegend.time}</time>
 
+        {indicators.price && (
+          <ul className="flex flex-row items-center gap-[4px]">
+            <li className="text-xl font-semibold leading-none text-white">
+              PRICE:
+            </li>
+            <li>{PriceLegend.value.toFixed(2)} €</li>
+          </ul>
+        )}
+        {indicators.macd && (
+          <ul className="flex flex-row items-center gap-[4px]">
+            <li className="text-xl font-semibold leading-none text-white">
+              MACD:
+            </li>
+            <li>Value {MACDlegend.macd.toFixed(2)}</li>
+            <li>Signal {MACDlegend.signal.toFixed(2)}</li>
+            <li>Histogram {MACDlegend.histogram.toFixed(2)}</li>
+          </ul>
+        )}
+
+        {indicators.mfi && (
+          <ul className="flex flex-row items-center gap-[4px]">
+            <li className="text-xl font-semibold leading-none text-white">
+              MFI:
+            </li>
+            <li>Value {MFILegend.value.toFixed(2)}</li>
+          </ul>
+        )}
+      </div>
       <div
-        ref={PriceChartRef}
         className="h-full w-full"
+        ref={chartRef}
       />
     </div>
   )

@@ -71,7 +71,7 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
     areaSeries.setData(MFIData)
 
     // Setup legend and crosshair
-    setupCrosshair(chart)
+    // setupCrosshair(chart)
 
     // Resize handling
     const resizeChart = resizeObserver(chart)
@@ -84,7 +84,8 @@ export default function MFI({ MFIData }: { MFIData: MFIItem[] }) {
       resizeChart.disconnect()
       chart.remove()
     }
-  }, [MFIData, setupCrosshair])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [MFIData])
 
   return (
     <div className="relative h-full w-full">

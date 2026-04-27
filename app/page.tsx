@@ -6,16 +6,20 @@ import ETHPriceHistory from "./data/ETH.json"
 import USDTPriceHistory from "./data/USDT.json"
 import Settings from "./components/DashboardControls"
 import calcMACD from "./utils/calcMACD"
-import calcFakeMFI from "./utils/caclMFI"
+import calcMFI from "./utils/calcMFI"
 import PriceChart from "./components/Chart"
 import Header from "./components/Header"
-import MACD from "./components/Indicators/MACD"
-import MFI from "./components/Indicators/MFI"
 import filterByDateRange from "./utils/filterByDateRange"
+import calcCandle from "./utils/calcCandle"
 
 export default function Dashboard() {
   const [activeRange, setActiveRange] = useState<ChartRange>("all")
   const [activeCurrency, setActiveCurrency] = useState<Currency>("BTC")
+  const [indicators, setIndicators] = useState({
+    price: true,
+    macd: true,
+    mfi: true,
+  })
   // Map currency
   const priceHistoryMap: Record<Currency, PriceItem[]> = {
     BTC: BTCPriceHistory,
@@ -23,19 +27,20 @@ export default function Dashboard() {
     ETH: ETHPriceHistory,
   }
   // Prepare data for charts
-  const allPriceData: PriceItem[] = priceHistoryMap[activeCurrency]
-  const allMACDData: MACDItem[] = calcMACD(allPriceData)
-  const allMFIData: MFIItem[] = calcFakeMFI(allPriceData)
-  const PriceData = filterByDateRange(allPriceData, activeRange)
-  const MACDData = filterByDateRange(allMACDData, activeRange)
-  const MFIData = filterByDateRange(allMFIData, activeRange)
+  const baseData = priceHistoryMap[activeCurrency]
+
+  const filteredData = filterByDateRange(baseData, activeRange)
+
+  const chartCandleData = calcCandle(filteredData)
+  const MACDData = filterByDateRange(calcMACD(filteredData), activeRange)
+  const MFIData = filterByDateRange(calcMFI(filteredData), activeRange)
   return (
     <div
       className="grid h-screen w-screen gap-[16px] p-[16px] bg-black overflow-hidden grid-cols-[minmax(0,1fr)_260px] grid-rows-[60px_1fr_minmax(0,1fr)]
 ">
       <div className="min-h-0 frame col-span-1 row-start-1">
         <Header
-          PriceData={PriceData}
+          PriceData={filteredData}
           currency={activeCurrency}
         />
       </div>
@@ -45,19 +50,50 @@ export default function Dashboard() {
           activeCurrency={activeCurrency}
           onRangeChange={setActiveRange}
           onCurrencyChange={setActiveCurrency}
+          indicators={indicators}
+          onToggleIndicator={(key) =>
+            setIndicators((prev) => ({
+              ...prev,
+              [key]: !prev[key],
+            }))
+          }
         />
       </div>
-      <div className="min-h-0 frame col-start-1 row-start-2">
-        <PriceChart PriceData={PriceData} />
+      <div className="min-h-0 frame col-start-1 row-start-2 row-span-2">
+        <PriceChart
+          chartData={filteredData}
+          chartCandleData={chartCandleData}
+          MACDData={MACDData}
+          MFIData={MFIData}
+          indicators={indicators}
+        />
       </div>
-      <div className="min-h-0 col-start-1 row-start-3 grid grid-cols-2 gap-4">
+      {/* <div className="min-h-0 col-start-1 row-start-3 grid grid-cols-2 gap-4">
         <div className="min-h-0 frame">
           <MACD MACDData={MACDData} />
         </div>
         <div className="min-h-0 frame">
           <MFI MFIData={MFIData} />
         </div>
-      </div>
+      </div> */}
+      {/* <div
+        className="min-h-0 col-start-1 row-start-3 grid gap-4"
+        style={{
+          gridTemplateColumns:
+            indicators.macd && indicators.mfi ? "1fr 1fr" : "1fr",
+        }}>
+        {indicators.macd && (
+          <div className="min-h-0 frame">
+            <MACD MACDData={MACDData} />
+          </div>
+        )}
+
+        {indicators.mfi && (
+          <div className="min-h-0 frame">
+            <MFI MFIData={MFIData} />
+          </div>
+        )}
+      </div> */}
     </div>
   )
 }

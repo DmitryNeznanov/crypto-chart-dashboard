@@ -73,7 +73,7 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
     )
 
     // Update legend on crosshair move
-    setupCrosshair(chart)
+    // setupCrosshair(chart)
 
     // Resize handling
     const resizeChart = resizeObserver(chart)
@@ -85,19 +85,20 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
       resizeChart.disconnect()
       chart.remove()
     }
-  }, [MACDData, setupCrosshair])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [MACDData])
 
   return (
     <div className="relative h-full w-full">
-      <div className="pointer-events-none absolute left-[12px] top-[12px] z-10 flex flex-col gap-[2px] text-white/50 text-[12px]">
+      {/* <div className="pointer-events-none absolute left-[12px] top-[12px] z-10 flex flex-col gap-[2px] text-white/50 text-[12px]">
         <div className="font-medium">MACD</div>
         <div className="text-[22px] font-semibold leading-none text-white">
-          {legend.macd.toFixed(2)}
+          {// legend.macd.toFixed(2)}
         </div>
-        <div>Signal {legend.signal.toFixed(2)}</div>
-        <div>Histogram {legend.histogram.toFixed(2)}</div>
-        <div>{legend.time}</div>
-      </div>
+        <div>Signal {// legend.signal.toFixed(2)}</div>
+        <div>Histogram {// legend.histogram.toFixed(2)}</div>
+        <div>{// legend.time}</div>
+      </div> */}
 
       <div
         ref={MACDRef}
