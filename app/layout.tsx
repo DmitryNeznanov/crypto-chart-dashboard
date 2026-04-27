@@ -1,15 +1,12 @@
 import type { Metadata } from "next"
-import { Inter, JetBrains_Mono } from "next/font/google"
+import { Inter } from "next/font/google"
 import "./globals.css"
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter-sans",
 })
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-})
+
 export const metadata: Metadata = {
   title: "Crypto Chart Dashboard",
   description:
@@ -24,7 +21,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetBrainsMono.variable} h-full`}>
+      className={`${inter.variable}  h-full`}>
       <body>
         <main>{children}</main>
       </body>

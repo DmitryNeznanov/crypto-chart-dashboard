@@ -1,4 +1,6 @@
-export default function resizeObserver(chart) {
+import { IChartApi } from "lightweight-charts"
+
+export default function resizeObserver(chart: IChartApi) {
   const resizeObserver = new ResizeObserver((entries) => {
     const entry = entries[0]
 
@@ -16,7 +18,6 @@ export default function resizeObserver(chart) {
       width,
       height,
     })
-    chart.timeScale().fitContent()
   })
   return resizeObserver
 }

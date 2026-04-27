@@ -5,31 +5,16 @@ import {
   createChart,
   HistogramSeries,
   LineSeries,
-  MouseEventParams,
-  Time,
 } from "lightweight-charts"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import resizeObserver from "@/app/utils/resizeObserver"
+import useCrosshairLegend from "@/app/hooks/useCrosshairLegend"
 
 export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
   const MACDRef = useRef<HTMLDivElement | null>(null)
-  const lastDataPoint = MACDData[MACDData.length - 1]
 
-  const [legend, setLegend] = useState<MACDItem>({
-    macd: lastDataPoint.macd,
-    signal: lastDataPoint.signal,
-    histogram: lastDataPoint.histogram,
-    time: lastDataPoint.time,
-  })
+  const { legend, setupCrosshair } = useCrosshairLegend(MACDData)
 
-  function updateLegend(data: MACDItem) {
-    setLegend({
-      macd: data.macd,
-      signal: data.signal,
-      histogram: data.histogram,
-      time: data.time,
-    })
-  }
   useEffect(() => {
     const container = MACDRef.current
     if (!container) return
@@ -86,19 +71,10 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
         value: p.signal,
       })),
     )
-    // Update legend on crosshair move
-    chart.subscribeCrosshairMove((param: MouseEventParams<Time>) => {
-      if (!param.time) {
-        updateLegend(lastDataPoint)
-        return
-      }
-      // Find the data point corresponding to the hovered time
-      const dataPoint = MACDData.find((point) => point.time === param.time)
 
-      if (dataPoint) {
-        updateLegend(dataPoint)
-      }
-    })
+    // Update legend on crosshair move
+    setupCrosshair(chart)
+
     // Resize handling
     const resizeChart = resizeObserver(chart)
     resizeChart.observe(container)
@@ -109,7 +85,7 @@ export default function MACD({ MACDData }: { MACDData: MACDItem[] }) {
       resizeChart.disconnect()
       chart.remove()
     }
-  }, [MACDData, lastDataPoint])
+  }, [MACDData, setupCrosshair])
 
   return (
     <div className="relative h-full w-full">

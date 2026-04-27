@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
-export function useTimer() {
-  const [utcTime, setUtcTime] = useState<string>("")
+export default function useTimer() {
+  const [utcTime, setUtcTime] = useState<string>("00:00:00")
 
   useEffect(() => {
     const updateTime = () => {

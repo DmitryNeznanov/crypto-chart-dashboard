@@ -28,18 +28,17 @@ export default function DashboardControls({
         <p className="text-sm text-white/50">
           Select a cryptocurrency to view its price data
         </p>
-        <div className="mt-[16px] grid grid-cols-2 gap-3">
+        <div className="mt-[16px] grid grid-cols-2 gap-[12px]">
           {currencyOptions.map((option) => {
             const isActive = option.value === activeCurrency
             return (
               <button
+                disabled={isActive}
                 key={option.value}
                 type="button"
                 onClick={() => onCurrencyChange(option.value)}
-                className={`button-secondary ${
-                  isActive
-                    ? "border-blue-500 bg-blue-500/30 text-white"
-                    : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                className={` ${
+                  isActive ? "button-active" : "button-inactive"
                 }`}>
                 {option.label}
               </button>
@@ -50,19 +49,18 @@ export default function DashboardControls({
       <article>
         <h2 className="text-lg font-semibold text-white">Chart Range</h2>
         <p className="text-sm text-white/50">Select a time range</p>
-        <div className="mt-[16px] grid grid-cols-2 gap-3">
+        <div className="mt-[16px] grid grid-cols-2 gap-[16px]">
           {rangeOptions.map((option) => {
             const isActive = option.value === activeRange
 
             return (
               <button
+                disabled={isActive}
                 key={option.value}
                 type="button"
                 onClick={() => onRangeChange(option.value)}
-                className={`button-secondary ${
-                  isActive
-                    ? "border-blue-400 bg-blue-500/20 text-white"
-                    : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                className={` ${
+                  isActive ? "button-active" : "button-inactive"
                 }`}>
                 {option.label}
               </button>

@@ -1,5 +1,8 @@
-export function handleDownloadJSON(PriceData: PriceItem[], currency: string) {
-  const jsonString = JSON.stringify(PriceData, null, 2)
+export default function handleDownloadJSON(
+  data: Array<unknown>,
+  currency: Currency,
+) {
+  const jsonString = JSON.stringify(data, null, 2)
   const blob = new Blob([jsonString], { type: "application/json" })
   const url = URL.createObjectURL(blob)
   const link = document.createElement("a")
@@ -9,11 +12,4 @@ export function handleDownloadJSON(PriceData: PriceItem[], currency: string) {
   link.click()
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
-}
-
-export function handleShare() {
-  const currentUrl = window.location.href
-  navigator.clipboard.writeText(currentUrl).then(() => {
-    alert("Link copied to clipboard!")
-  })
 }

@@ -12,5 +12,9 @@ interface MFIItem {
   time: string
   value: number
 }
+
+type Item = {
+  time: string
+}
 type ChartRange = "1m" | "3m" | "6m" | "all"
 type Currency = "BTC" | "USDT" | "ETH"

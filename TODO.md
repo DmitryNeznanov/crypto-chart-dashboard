@@ -19,6 +19,7 @@
 
 ### Questions
 
+- grid-area-template
 - Mongodb/GraphQL server
 - Small info about currency
 - Hide controls/resize

@@ -1,4 +1,4 @@
-export default function calcMFI(data: MFIItem[]) {
+export default function calcMFI(data: PriceItem[]): MFIItem[] {
   const result = []
 
   for (let i = 1; i < data.length; i++) {

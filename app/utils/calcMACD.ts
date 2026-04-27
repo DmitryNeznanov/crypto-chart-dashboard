@@ -17,8 +17,8 @@ function calcEMA(data: number[], period: number) {
 }
 
 // MACD
-export default function calcMACD(price: PriceItem[]): MACDItem[] {
-  const values = price.map((p) => p.value)
+export default function calcMACD(data: PriceItem[]): MACDItem[] {
+  const values = data.map((p) => p.value)
 
   const ema12 = calcEMA(values, 12)
   const ema26 = calcEMA(values, 26)
@@ -27,7 +27,7 @@ export default function calcMACD(price: PriceItem[]): MACDItem[] {
 
   const signalLine = calcEMA(macdLine, 9)
 
-  return price.map((p, i) => ({
+  return data.map((p, i) => ({
     time: p.time,
     macd: macdLine[i],
     signal: signalLine[i],

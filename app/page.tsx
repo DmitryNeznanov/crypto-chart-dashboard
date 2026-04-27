@@ -7,34 +7,11 @@ import USDTPriceHistory from "./data/USDT.json"
 import Settings from "./components/DashboardControls"
 import calcMACD from "./utils/calcMACD"
 import calcFakeMFI from "./utils/caclMFI"
-import PriceChart from "./components/PriceChart"
+import PriceChart from "./components/Chart"
 import Header from "./components/Header"
 import MACD from "./components/Indicators/MACD"
 import MFI from "./components/Indicators/MFI"
-
-// Helper function to filter data based on the selected range
-function filterByRange<T extends { time: string }>(
-  data: T[],
-  activeRange: ChartRange,
-) {
-  if (data.length === 0 || activeRange === "all") {
-    return data
-  }
-
-  const lastDataPoint = data[data.length - 1]
-  const endDate = new Date(`${lastDataPoint.time}T23:59:59`)
-  const startDate = new Date(endDate)
-
-  if (activeRange === "1m") {
-    startDate.setMonth(endDate.getMonth() - 1)
-  } else if (activeRange === "3m") {
-    startDate.setMonth(endDate.getMonth() - 3)
-  } else {
-    startDate.setMonth(endDate.getMonth() - 6)
-  }
-
-  return data.filter((item) => new Date(`${item.time}T00:00:00`) >= startDate)
-}
+import filterByDateRange from "./utils/filterByDateRange"
 
 export default function Dashboard() {
   const [activeRange, setActiveRange] = useState<ChartRange>("all")
@@ -46,13 +23,12 @@ export default function Dashboard() {
     ETH: ETHPriceHistory,
   }
   // Prepare data for charts
-  const allPriceData = priceHistoryMap[activeCurrency]
+  const allPriceData: PriceItem[] = priceHistoryMap[activeCurrency]
   const allMACDData: MACDItem[] = calcMACD(allPriceData)
   const allMFIData: MFIItem[] = calcFakeMFI(allPriceData)
-  const PriceData = filterByRange(allPriceData, activeRange)
-  const MACDData = filterByRange(allMACDData, activeRange)
-  const MFIData = filterByRange(allMFIData, activeRange)
-
+  const PriceData = filterByDateRange(allPriceData, activeRange)
+  const MACDData = filterByDateRange(allMACDData, activeRange)
+  const MFIData = filterByDateRange(allMFIData, activeRange)
   return (
     <div
       className="grid h-screen w-screen gap-[16px] p-[16px] bg-black overflow-hidden grid-cols-[minmax(0,1fr)_260px] grid-rows-[60px_1fr_minmax(0,1fr)]
